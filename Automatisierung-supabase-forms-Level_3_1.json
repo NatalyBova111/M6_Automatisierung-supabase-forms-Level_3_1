@@ -1,0 +1,250 @@
+{
+  "name": "Automatisierung-supabase-forms-Level_3_1",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Die Rezeptwelt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "11a03b81-7507-447a-8c2e-a21a00be9ac1",
+      "name": "On form submission",
+      "webhookId": "5561a422-6145-4cd6-8cfe-1ad11b681372"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "ingredients",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "recipe_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        96
+      ],
+      "id": "4f6f767d-1ef0-462b-8ab7-40012edc1b05",
+      "name": "Get many rows1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "rsrNv6cPqu6TcDx1",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "recipes",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b7fcc7b4-5776-437f-8f68-3f6393e8d5fd",
+      "name": "Get Recipes",
+      "credentials": {
+        "supabaseApi": {
+          "id": "rsrNv6cPqu6TcDx1",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "=[\n  {\n    \"fieldLabel\": \"Rezept\",\n    \"fieldType\": \"radio\",\n    \"fieldOptions\": {\n      \"values\": {{ \n        $input.all().map((recipe) => ({\n          option: recipe.json.name\n        })) \n      }}\n    }\n  }\n]\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "842e8033-021c-48e0-bbba-50086deee1d3",
+      "name": "Select Recipe",
+      "webhookId": "97a1285b-91fc-4e63-ad30-4e3055f4cabc"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Guten Appetit!",
+        "completionMessage": "=<img height=\"500px\" src=\"{{ $('Get Recipe Details').item.json.image_url }}\" alt=\"{{ $('Get Recipe Details').item.json.name }}\">\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "fab97077-5ced-41d6-a80c-f548f537b8e9",
+      "name": "Form",
+      "webhookId": "4e9924eb-44b3-460e-9b7d-d997a47019db"
+    },
+    {
+      "parameters": {
+        "jsCode": "const recipes = $('Get Recipes').all();\n\nconst selectedRecipe = \nrecipes.find((item) => item.json.name === \n$input.first().json.Rezept);\n\nreturn {...selectedRecipe}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "f456652f-6dc7-40c5-9d92-bc476b6b3f61",
+      "name": "Get Recipe Details"
+    },
+    {
+      "parameters": {
+        "sendTo": "bovaria111@gmail.com",
+        "subject": "=Dein Rezept für {{ $(\"Get Recipe Details\").item.json.name }}\n",
+        "emailType": "text",
+        "message": "=Hallo {{ $node[\"On form submission\"].json.body?.email || \"Nataly\" }},\n\nHier ist dein Rezept: {{ $node[\"Get Recipe Details\"].json.name }}\n\nZutaten:\n{{ $items(\"Get many rows1\").map(i => \n  `${i.json.name}${i.json.quantity ? ' ' + i.json.quantity : ''}${i.json.unit ? ' ' + i.json.unit : ''}${i.json.additional_info ? ' (' + i.json.additional_info + ')' : ''}`\n).join(\"\\n\") }}\n\nAnleitung:\n{{ $node[\"Get Recipe Details\"].json.instructions }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1296,
+        0
+      ],
+      "id": "9b440307-60e1-46ce-9b3f-c926cc8367a8",
+      "name": "Send Zutatenliste",
+      "webhookId": "5ced7d10-c83e-470e-9dd6-7933d9a6944e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "KFvNVAfPei3u9wFI",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        944,
+        0
+      ],
+      "id": "225bf78c-85d5-4c94-9326-158b46a30a60",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get Recipes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recipes": {
+      "main": [
+        [
+          {
+            "node": "Select Recipe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Recipe": {
+      "main": [
+        [
+          {
+            "node": "Get Recipe Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Form": {
+      "main": [
+        [
+          {
+            "node": "Send Zutatenliste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recipe Details": {
+      "main": [
+        [
+          {
+            "node": "Get many rows1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "58a8904d-1144-42f5-9cf6-070bb0353c86",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "187910a2b5ff857a008489cfed04b505a9d5e7145673a7316b9186c1ea8a1b5f"
+  },
+  "id": "juCy4G96j7PEd6JP",
+  "tags": []
+}
